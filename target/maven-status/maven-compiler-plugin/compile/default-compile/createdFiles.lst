@@ -1,0 +1,12 @@
+no\carental\model\Reservation.class
+no\carental\app\Main.class
+no\carental\model\CarRentalCompany.class
+no\carental\model\RentalGroup.class
+no\carental\exception\CarNotAvailableException.class
+no\carental\model\Rental.class
+no\carental\model\RentalOffice.class
+no\carental\model\Customer.class
+no\carental\model\Invoice.class
+no\carental\model\Address.class
+no\carental\model\Car.class
+no\carental\service\RentalService.class
