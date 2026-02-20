@@ -7,42 +7,48 @@ import no.carental.model.RentalOffice;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
- * Responsible solely for searching available cars and presenting results.
+ * Default implementation of {@link ISearchService}.
  *
  * <p>Follows SRP – this class has one reason to change: search/availability logic.
+ * Depends on {@link IPriceCalculator} rather than a concrete type (DIP).
  *
  * @author DAT109 Group
  * @version 1.0
  */
-public class SearchService {
+public class SearchService implements ISearchService {
 
-    private final PriceCalculator priceCalculator;
+    private final IPriceCalculator priceCalculator;
 
     /**
      * Constructs a SearchService with the given price calculator.
      *
      * @param priceCalculator the calculator used to compute prices per group
+     * @throws NullPointerException if {@code priceCalculator} is {@code null}
      */
-    public SearchService(PriceCalculator priceCalculator) {
-        this.priceCalculator = priceCalculator;
+    public SearchService(IPriceCalculator priceCalculator) {
+        this.priceCalculator = Objects.requireNonNull(priceCalculator,
+                "priceCalculator must not be null");
     }
 
     /**
-     * Searches for available rental groups at the given pick-up office and
-     * returns a map of group to total price for the requested period.
+     * {@inheritDoc}
      *
-     * <p>Only groups with at least one available car are included in the result.
-     *
-     * @param pickupOffice the desired pick-up office
-     * @param returnOffice the desired return office
-     * @param numberOfDays number of rental days
-     * @return map of available {@link RentalGroup} to total price in NOK
+     * @throws NullPointerException     if {@code pickupOffice} or {@code returnOffice} is {@code null}
+     * @throws IllegalArgumentException if {@code numberOfDays} is less than 1
      */
+    @Override
     public Map<RentalGroup, Double> search(RentalOffice pickupOffice,
                                            RentalOffice returnOffice,
                                            int numberOfDays) {
+        Objects.requireNonNull(pickupOffice, "pickupOffice must not be null");
+        Objects.requireNonNull(returnOffice, "returnOffice must not be null");
+        if (numberOfDays < 1) {
+            throw new IllegalArgumentException("numberOfDays must be >= 1, was: " + numberOfDays);
+        }
+
         Map<RentalGroup, Double> result = new LinkedHashMap<>();
         for (RentalGroup group : RentalGroup.values()) {
             List<Car> available = pickupOffice.getAvailableCarsInGroup(group);

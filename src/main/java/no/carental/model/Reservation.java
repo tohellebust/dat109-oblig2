@@ -1,9 +1,19 @@
 package no.carental.model;
 
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 /**
- * Represents a car reservation made by a customer ahead of the actual rental.
+ * Abstract base class representing a car reservation made by a customer.
+ *
+ * <p>Concrete subclasses model how the reservation was made:
+ * <ul>
+ *   <li>{@link OnlineReservation} – made via the web</li>
+ *   <li>{@link OfficeReservation} – made through a consultant at a rental office</li>
+ * </ul>
+ *
+ * <p>This design applies GRASP Polymorphism: channel-specific behaviour and data
+ * are handled by subclasses rather than conditionals in a single class.
  *
  * <p>The total price is calculated as:
  * <pre>
@@ -14,26 +24,25 @@ import java.time.LocalDateTime;
  * @author DAT109 Group
  * @version 1.0
  */
-public class Reservation {
+public abstract class Reservation {
 
     /** Flat return fee in NOK when the car is returned to a different office. */
     public static final double CROSS_OFFICE_RETURN_FEE = 500.0;
 
-    private final String reservationId;
-    private final Customer customer;
-    private final RentalOffice pickupOffice;
-    private final RentalOffice returnOffice;
-    private final RentalGroup rentalGroup;
+    private final String        reservationId;
+    private final Customer      customer;
+    private final RentalOffice  pickupOffice;
+    private final RentalOffice  returnOffice;
+    private final RentalGroup   rentalGroup;
     private final LocalDateTime pickupDateTime;
-    private final int numberOfDays;
-    private final double totalPrice;
-    private boolean confirmed;
+    private final int           numberOfDays;
+    private final double        totalPrice;
+    private boolean             confirmed;
 
     /**
      * Constructs a Reservation with a pre-calculated total price.
      *
-     * <p>Price calculation is delegated to {@link no.carental.service.PriceCalculator}
-     * to respect SRP.
+     * <p>Called by subclass constructors via {@code super(...)}.
      *
      * @param reservationId  unique identifier
      * @param customer       the reserving customer
@@ -41,23 +50,46 @@ public class Reservation {
      * @param returnOffice   office where the car is returned
      * @param rentalGroup    desired car category
      * @param pickupDateTime desired date and time for pick-up
-     * @param numberOfDays   number of rental days
-     * @param totalPrice     pre-calculated total price in NOK
+     * @param numberOfDays   number of rental days (must be &ge; 1)
+     * @param totalPrice     pre-calculated total price in NOK (must be &ge; 0)
+     * @throws NullPointerException     if any reference argument is {@code null}
+     * @throws IllegalArgumentException if {@code reservationId} is blank,
+     *                                  {@code numberOfDays} &lt; 1, or
+     *                                  {@code totalPrice} &lt; 0
      */
-    public Reservation(String reservationId, Customer customer,
-                       RentalOffice pickupOffice, RentalOffice returnOffice,
-                       RentalGroup rentalGroup, LocalDateTime pickupDateTime,
-                       int numberOfDays, double totalPrice) {
-        this.reservationId = reservationId;
-        this.customer = customer;
-        this.pickupOffice = pickupOffice;
-        this.returnOffice = returnOffice;
-        this.rentalGroup = rentalGroup;
+    protected Reservation(String reservationId, Customer customer,
+                          RentalOffice pickupOffice, RentalOffice returnOffice,
+                          RentalGroup rentalGroup, LocalDateTime pickupDateTime,
+                          int numberOfDays, double totalPrice) {
+        Objects.requireNonNull(reservationId,  "reservationId must not be null");
+        Objects.requireNonNull(customer,       "customer must not be null");
+        Objects.requireNonNull(pickupOffice,   "pickupOffice must not be null");
+        Objects.requireNonNull(returnOffice,   "returnOffice must not be null");
+        Objects.requireNonNull(rentalGroup,    "rentalGroup must not be null");
+        Objects.requireNonNull(pickupDateTime, "pickupDateTime must not be null");
+        if (reservationId.isBlank()) throw new IllegalArgumentException("reservationId must not be blank");
+        if (numberOfDays < 1)        throw new IllegalArgumentException("numberOfDays must be >= 1, was: " + numberOfDays);
+        if (totalPrice < 0)          throw new IllegalArgumentException("totalPrice must be >= 0, was: " + totalPrice);
+
+        this.reservationId  = reservationId;
+        this.customer       = customer;
+        this.pickupOffice   = pickupOffice;
+        this.returnOffice   = returnOffice;
+        this.rentalGroup    = rentalGroup;
         this.pickupDateTime = pickupDateTime;
-        this.numberOfDays = numberOfDays;
-        this.totalPrice = totalPrice;
-        this.confirmed = true;
+        this.numberOfDays   = numberOfDays;
+        this.totalPrice     = totalPrice;
+        this.confirmed      = true;
     }
+
+    /**
+     * Returns a human-readable label identifying how this reservation was made.
+     *
+     * <p>Subclasses must implement this method (GRASP Polymorphism).
+     *
+     * @return channel description, e.g. {@code "Online"} or {@code "Office"}
+     */
+    public abstract String getChannel();
 
     /** @return the unique reservation identifier */
     public String getReservationId() { return reservationId; }
@@ -86,13 +118,18 @@ public class Reservation {
     /** @return {@code true} if the reservation is confirmed */
     public boolean isConfirmed() { return confirmed; }
 
-    /** @param confirmed confirmation state */
+    /**
+     * Sets the confirmation state of this reservation.
+     * Set to {@code false} to cancel the reservation.
+     *
+     * @param confirmed {@code false} to cancel this reservation
+     */
     public void setConfirmed(boolean confirmed) { this.confirmed = confirmed; }
 
     @Override
     public String toString() {
         return "Reservation[" + reservationId + "] – " + customer.getFullName()
-               + " – Group " + rentalGroup.name() + " – " + numberOfDays + " day(s)"
-               + " – NOK " + totalPrice;
+                + " – Group " + rentalGroup.name() + " – " + numberOfDays + " day(s)"
+                + " – NOK " + totalPrice + " – " + getChannel();
     }
 }

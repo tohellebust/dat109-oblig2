@@ -2,6 +2,7 @@ package no.carental.model;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Objects;
 
 /**
  * Invoice issued to the customer upon return of a rental car.
@@ -23,11 +24,12 @@ public class Invoice {
      *
      * @param rental        the completed rental
      * @param issueDateTime date and time the invoice is issued
+     * @throws NullPointerException if any argument is {@code null}
      */
     public Invoice(Rental rental, LocalDateTime issueDateTime) {
-        this.rental = rental;
-        this.totalAmount = rental.getReservation().getTotalPrice();
-        this.issueDateTime = issueDateTime;
+        this.rental        = Objects.requireNonNull(rental,        "rental must not be null");
+        this.issueDateTime = Objects.requireNonNull(issueDateTime, "issueDateTime must not be null");
+        this.totalAmount   = rental.getReservation().getTotalPrice();
     }
 
     /** @return the associated rental */
@@ -45,30 +47,35 @@ public class Invoice {
      * @return multi-line invoice string
      */
     public String toFormattedString() {
-        Reservation res = rental.getReservation();
+        Reservation res           = rental.getReservation();
+        RentalOffice pickupOffice = res.getPickupOffice();
+        RentalOffice returnOffice = res.getReturnOffice();
+
+        // Cross-office fee applies when offices have different numbers (value-based comparison).
+        boolean crossOffice = pickupOffice.getOfficeNumber() != returnOffice.getOfficeNumber();
+        double returnFee    = crossOffice ? Reservation.CROSS_OFFICE_RETURN_FEE : 0.0;
+
         return  "===== INVOICE ====================================\n"
-              + "Customer:    " + res.getCustomer().getFullName() + "\n"
-              + "Car:         " + rental.getCar() + "\n"
-              + "Credit card: " + rental.getMaskedCreditCard() + "\n"
-              + "Pick-up:     " + rental.getActualPickupDateTime().format(FMT)
-              + "  @ " + res.getPickupOffice() + "\n"
-              + "Return:      " + rental.getActualReturnDateTime().format(FMT)
-              + "  @ " + res.getReturnOffice() + "\n"
-              + "Km driven:   " + rental.getKilometresDriven() + " km\n"
-              + "Days:        " + res.getNumberOfDays() + "\n"
-              + "Daily rate:  NOK " + res.getRentalGroup().getDailyRate() + "\n"
-              + "Return fee:  NOK "
-              + (res.getPickupOffice() != res.getReturnOffice()
-                 ? Reservation.CROSS_OFFICE_RETURN_FEE : 0.0) + "\n"
-              + "--------------------------------------------------\n"
-              + "TOTAL:       NOK " + totalAmount + "\n"
-              + "Issued:      " + issueDateTime.format(FMT) + "\n"
-              + "==================================================";
+                + "Customer:    " + res.getCustomer().getFullName() + "\n"
+                + "Car:         " + rental.getCar() + "\n"
+                + "Credit card: " + rental.getMaskedCreditCard() + "\n"
+                + "Pick-up:     " + rental.getActualPickupDateTime().format(FMT)
+                + "  @ " + pickupOffice + "\n"
+                + "Return:      " + rental.getActualReturnDateTime().format(FMT)
+                + "  @ " + returnOffice + "\n"
+                + "Km driven:   " + rental.getKilometresDriven() + " km\n"
+                + "Days:        " + res.getNumberOfDays() + "\n"
+                + "Daily rate:  NOK " + res.getRentalGroup().getDailyRate() + "\n"
+                + "Return fee:  NOK " + returnFee + "\n"
+                + "--------------------------------------------------\n"
+                + "TOTAL:       NOK " + totalAmount + "\n"
+                + "Issued:      " + issueDateTime.format(FMT) + "\n"
+                + "==================================================";
     }
 
     @Override
     public String toString() {
         return "Invoice – " + rental.getReservation().getCustomer().getFullName()
-               + " – NOK " + totalAmount;
+                + " – NOK " + totalAmount;
     }
 }

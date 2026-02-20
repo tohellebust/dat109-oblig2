@@ -3,6 +3,7 @@ package no.carental.model;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * The top-level entity representing the car rental company.
@@ -25,12 +26,20 @@ public class CarRentalCompany {
      * @param name        company name
      * @param phoneNumber company phone number
      * @param address     registered company address
+     * @throws NullPointerException     if any argument is {@code null}
+     * @throws IllegalArgumentException if {@code name} or {@code phoneNumber} is blank
      */
     public CarRentalCompany(String name, String phoneNumber, Address address) {
-        this.name = name;
+        Objects.requireNonNull(name,        "name must not be null");
+        Objects.requireNonNull(phoneNumber, "phoneNumber must not be null");
+        Objects.requireNonNull(address,     "address must not be null");
+        if (name.isBlank())        throw new IllegalArgumentException("name must not be blank");
+        if (phoneNumber.isBlank()) throw new IllegalArgumentException("phoneNumber must not be blank");
+
+        this.name        = name;
         this.phoneNumber = phoneNumber;
-        this.address = address;
-        this.offices = new ArrayList<>();
+        this.address     = address;
+        this.offices     = new ArrayList<>();
     }
 
     /** @return the company name */
@@ -55,8 +64,14 @@ public class CarRentalCompany {
      * @param address     office address
      * @param phoneNumber office phone number
      * @return the newly created {@link RentalOffice}
+     * @throws NullPointerException     if any argument is {@code null}
+     * @throws IllegalArgumentException if {@code phoneNumber} is blank
      */
     public RentalOffice createOffice(Address address, String phoneNumber) {
+        Objects.requireNonNull(address,     "address must not be null");
+        Objects.requireNonNull(phoneNumber, "phoneNumber must not be null");
+        if (phoneNumber.isBlank()) throw new IllegalArgumentException("phoneNumber must not be blank");
+
         RentalOffice office = new RentalOffice(nextOfficeNumber++, address, phoneNumber);
         offices.add(office);
         return office;

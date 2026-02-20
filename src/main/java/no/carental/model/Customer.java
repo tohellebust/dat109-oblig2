@@ -1,5 +1,7 @@
 package no.carental.model;
 
+import java.util.Objects;
+
 /**
  * Represents a private-person customer who can make reservations and rent cars.
  *
@@ -20,12 +22,23 @@ public class Customer {
      * @param lastName    the customer's last name
      * @param address     the customer's home address
      * @param phoneNumber the customer's phone number
+     * @throws NullPointerException     if any argument is {@code null}
+     * @throws IllegalArgumentException if {@code firstName}, {@code lastName} or
+     *                                  {@code phoneNumber} is blank
      */
     public Customer(String firstName, String lastName,
                     Address address, String phoneNumber) {
-        this.firstName = firstName;
-        this.lastName = lastName;
-        this.address = address;
+        Objects.requireNonNull(firstName,   "firstName must not be null");
+        Objects.requireNonNull(lastName,    "lastName must not be null");
+        Objects.requireNonNull(address,     "address must not be null");
+        Objects.requireNonNull(phoneNumber, "phoneNumber must not be null");
+        if (firstName.isBlank())   throw new IllegalArgumentException("firstName must not be blank");
+        if (lastName.isBlank())    throw new IllegalArgumentException("lastName must not be blank");
+        if (phoneNumber.isBlank()) throw new IllegalArgumentException("phoneNumber must not be blank");
+
+        this.firstName   = firstName;
+        this.lastName    = lastName;
+        this.address     = address;
         this.phoneNumber = phoneNumber;
     }
 
@@ -44,11 +57,24 @@ public class Customer {
     /** @return the phone number */
     public String getPhoneNumber() { return phoneNumber; }
 
-    /** @param address the new address */
-    public void setAddress(Address address) { this.address = address; }
+    /**
+     * @param address the new address
+     * @throws NullPointerException if {@code address} is {@code null}
+     */
+    public void setAddress(Address address) {
+        this.address = Objects.requireNonNull(address, "address must not be null");
+    }
 
-    /** @param phoneNumber the new phone number */
-    public void setPhoneNumber(String phoneNumber) { this.phoneNumber = phoneNumber; }
+    /**
+     * @param phoneNumber the new phone number
+     * @throws NullPointerException     if {@code phoneNumber} is {@code null}
+     * @throws IllegalArgumentException if {@code phoneNumber} is blank
+     */
+    public void setPhoneNumber(String phoneNumber) {
+        Objects.requireNonNull(phoneNumber, "phoneNumber must not be null");
+        if (phoneNumber.isBlank()) throw new IllegalArgumentException("phoneNumber must not be blank");
+        this.phoneNumber = phoneNumber;
+    }
 
     @Override
     public String toString() {
